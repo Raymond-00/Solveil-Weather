@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import CurrentWeather from "./component/CurrentWeather";
 import ForecastList from './component/ForecastList';
 import MiniCalendar from  './component/MiniCalendar'
 import { getBackground } from './theme'
+import { MapPin } from 'lucide-react'
 
 const API_KEY = import.meta.env.VITE_WEATHER_KEY;
-
 
 function getPosition() {
   return new Promise((resolve, reject) => {
@@ -34,6 +34,8 @@ function App() {
   const [error, setError] = useState("");
   const [forecast, setForecast] = useState(null);
   const [air, setAir] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const latestRequest = useRef(0)
 
   useEffect(() => {
   async function startup() {
@@ -45,62 +47,88 @@ function App() {
     }
     try {
       const saved = localStorage.getItem('lastPlace')
-      if (saved) pickPlace(JSON.parse(saved))
+      if (saved) {
+        pickPlace(JSON.parse(saved))
+        return
+      }
     } catch {
-      // corrupted saved value: show the empty search instead
+      // corrupted saved value: fall through to the empty search
     }
+setLoading(false)
   }
   startup()
 }, [])
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setError("");
-    setPlace(null);
-    setWeather(null);
-    setForecast(null);
+async function handleSubmit(e) {
+  e.preventDefault()
+  const query = city.trim()
+  if (!query) return
+  setError('')
+  setChoices([])
+  setLoading(true)
 
-    const url = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(city)}&limit=5&appid=${API_KEY}`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      setError("Something went wrong. Try again.");
-      return;
-    }
-    const data = await res.json();
-    if (data.length === 0) {
-      setError(`No city found for "${city}".`);
-    }
-    setChoices(data);
+  try {
+    const res = await fetch(
+      `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(query)}&limit=5&appid=${API_KEY}`
+    )
+    if (!res.ok) throw new Error('bad response')
+    const data = await res.json()
+    if (data.length === 0) setError(`No city found for "${query}".`)
+    setChoices(data)
+  } catch {
+    setError('Could not search. Check your connection and try again.')
+  } finally {
+    setLoading(false)
   }
+}
 
-  async function pickPlace(chosen) {
-    setChoices([]);
-    setPlace(chosen);
+async function pickPlace(chosen) {
+  const requestId = ++latestRequest.current
+  setChoices([])
+  setError('')
+  setWeather(null)
+  setForecast(null)
+  setAir(null)
+  setLoading(true)
 
-    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${chosen.lat}&lon=${chosen.lon}&units=metric&appid=${API_KEY}`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      setError("Could not load the weather. Try again.");
-      return;
+  try {
+    const query = `lat=${chosen.lat}&lon=${chosen.lon}&appid=${API_KEY}`
+    const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?${query}&units=metric`)
+    if (!res.ok) throw new Error('bad response')
+    const data = await res.json()
+    if (requestId !== latestRequest.current) return
+
+    setPlace(chosen)
+    setWeather(data)
+    localStorage.setItem('lastPlace', JSON.stringify(chosen))
+
+    const [forecastRes, airRes] = await Promise.all([
+      fetch(`https://api.openweathermap.org/data/2.5/forecast?${query}&units=metric`),
+      fetch(`https://api.openweathermap.org/data/2.5/air_pollution?${query}`),
+    ])
+    const forecastData = forecastRes.ok ? await forecastRes.json() : null
+    const airData = airRes.ok ? await airRes.json() : null
+    if (requestId !== latestRequest.current) return
+
+    setForecast(forecastData)
+    setAir(airData)
+  } catch {
+    if (requestId === latestRequest.current) {
+      setError('Could not load the weather. Check your connection and try again.')
     }
-    setWeather(await res.json());
-      const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${chosen.lat}&lon=${chosen.lon}&units=metric&appid=${API_KEY}`
-      const forecastRes = await fetch(forecastUrl)
-      if (forecastRes.ok) setForecast(await forecastRes.json())
-        localStorage.setItem('lastPlace', JSON.stringify(chosen))
-
-      const airUrl = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${chosen.lat}&lon=${chosen.lon}&appid=${API_KEY}`
-      const airRes = await fetch(airUrl)
-      if (airRes.ok) setAir(await airRes.json())
-
+  } finally {
+    if (requestId === latestRequest.current) setLoading(false)
   }
+} 
 
 async function handleLocate() {
   setError('')
   setChoices([])
+  setLoading(true)
   try {
     pickPlace(await findMyPlace())
   } catch (err) {
+    setLoading(false)
     setError(
       err.code === 1
         ? 'Location is blocked. Allow it in your browser site settings, or search for a city.'
@@ -113,25 +141,29 @@ async function handleLocate() {
   ? getBackground(weather.weather[0].main, weather.weather[0].icon)
   : getBackground('Clear', '01n')
 
-  return (
+    return (
     <div className="app" style={{ background }}>
-      <h1 className="brand">
-        <img src="/logo.png" alt="" width="28" height="28" />
-        <span>Solveil</span>
-      </h1>
       <main className="container">
-        <h1>Weather</h1>
-        <form className="search" onSubmit={handleSubmit}>
-          <input type="text" value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="Search for a city"/>
+        <h1 className="brand">
+          <img src="/logo.png" alt="" width="28" height="28" />
+          <span>Solveil</span>
+        </h1>
 
+        <form className="search" onSubmit={handleSubmit}>
+          <input
+            type="text"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="Search for a city"
+          />
           <button type="submit" className="btn">Search</button>
-          <button type="button" className="btn btn-icon"
+          <button
+            type="button"
+            className="btn btn-icon"
             onClick={handleLocate}
             aria-label="Use my location"
-            title="Use my location">
-
+            title="Use my location"
+          >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
               <circle cx="12" cy="12" r="8" />
@@ -139,25 +171,38 @@ async function handleLocate() {
               <line x1="12" y1="20" x2="12" y2="23" />
               <line x1="1" y1="12" x2="4" y2="12" />
               <line x1="20" y1="12" x2="23" y2="12" />
-
-              {error && <p className="notice-error">{error}</p>}
-            <ul className="choices"></ul>
             </svg>
           </button>
-</form>
-        {error && <p>{error}</p>}
-        <ul>
-          {choices.map((c) => (
-            <li key={`${c.lat},${c.lon}`}>
-              <button onClick={() => pickPlace(c)}>
-                {c.name}, {c.state}, {c.country}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {weather && <CurrentWeather place={place} weather={weather} air={air} />}
-        {forecast && <ForecastList forecast={forecast} />}
-        {forecast && <MiniCalendar forecast={forecast} weather={weather} />}
+        </form>
+
+        {error && <p className="notice-error">{error}</p>}
+        {loading && <p className="notice">Loading…</p>}
+
+        {!weather && !loading && !error && choices.length === 0 && (
+          <p className="notice">
+            Search for a city, or tap the target icon to use your location.
+          </p>
+        )}
+
+        {choices.length > 0 && (
+          <ul className="choices">
+            {choices.map((c) => (
+              <li key={`${c.lat},${c.lon}`}>
+                <button type="button" onClick={() => pickPlace(c)}>
+                  <MapPin size={16} />
+                  <span className="choice-name">{c.name}</span>
+                  <span className="choice-meta">
+                    {[c.state, c.country].filter(Boolean).join(', ')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {weather && place && <CurrentWeather place={place} weather={weather} air={air} />}
+        {forecast && weather && <ForecastList forecast={forecast} />}
+        {forecast && weather && <MiniCalendar forecast={forecast} weather={weather} />}
       </main>
     </div>
   );

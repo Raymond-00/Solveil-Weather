@@ -25,8 +25,9 @@ body {
   letter-spacing: 0.02em;
 }
 
-.brand img {
-  border-radius: 8px;
+.notice {
+  margin: 20px 4px 0;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .container {
@@ -128,14 +129,23 @@ body {
 }
 
 .choices {
-  margin: 16px 0 0;
+  margin: 12px 0 0;
   padding: 6px;
   list-style: none;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
+  background: rgba(0, 10, 50, 0.45);
+  border-radius: 20px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.choices li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .choices button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
   padding: 12px 14px;
   font-size: 1rem;
@@ -143,12 +153,24 @@ body {
   color: #fff;
   background: none;
   border: none;
-  border-radius: 10px;
+  border-radius: 14px;
   cursor: pointer;
 }
 
-.choices button:hover {
-  background: rgba(255, 255, 255, 0.16);
+.choices button:hover,
+.choices button:focus-visible {
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+}
+
+.choice-name {
+  font-weight: 600;
+}
+
+.choice-meta {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .details {
