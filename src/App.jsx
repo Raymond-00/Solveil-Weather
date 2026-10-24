@@ -115,6 +115,10 @@ async function handleLocate() {
 
   return (
     <div className="app" style={{ background }}>
+      <h1 className="brand">
+        <img src="/logo.png" alt="" width="28" height="28" />
+        <span>Solveil</span>
+      </h1>
       <main className="container">
         <h1>Weather</h1>
         <form className="search" onSubmit={handleSubmit}>

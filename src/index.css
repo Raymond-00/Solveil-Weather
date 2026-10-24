@@ -11,7 +11,22 @@ body {
 
 .app {
   min-height: 100vh;
+  min-height: 100dvh;
   padding: 24px 16px 48px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.brand img {
+  border-radius: 8px;
 }
 
 .container {
