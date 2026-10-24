@@ -150,6 +150,9 @@ body {
 }
 
 .card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   font-size: 0.9rem;
   font-weight: 500;

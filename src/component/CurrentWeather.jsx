@@ -1,4 +1,5 @@
 import  InfoCard from './InfoCard'
+import { Droplets, Wind, Gauge, Eye, Thermometer, CloudFog } from 'lucide-react'
 
 function dewPoint(temp, humidity) {
     const a = 17.62
@@ -38,13 +39,12 @@ const description = text.charAt(0).toUpperCase() + text.slice(1)
         <p className="feels">Feels like {Math.round(weather.main.feels_like)}°</p>
 
         <div className="details">
-            <InfoCard title="Humidity" value={`${weather.main.humidity}%`} />
-            <InfoCard title="Wind" value={`${Math.round(weather.wind.speed * 3.6)} km/h`} />
-            <InfoCard title="Pressure" value={`${weather.main.pressure} mb`} />
-            <InfoCard title="Visibility" value={`${weather.visibility / 1000} km`} />
-            <InfoCard title="Dew point" value={`${Math.round(dewPoint(weather.main.temp, weather.main.humidity))}°`} />
-            {air && (<InfoCard title="Air quality" value={`${AQI_LABELS[air.list[0].main.aqi - 1]} (${air.list[0].main.aqi}/5)`}/>
-)}
+            <InfoCard icon={<Droplets size={16} />} title="Humidity" value={`${weather.main.humidity}%`} />
+            <InfoCard icon={<Wind size={16} />} title="Wind" value={`${Math.round(weather.wind.speed * 3.6)} km/h`} />
+            <InfoCard icon={<Gauge size={16} />} title="Pressure" value={`${weather.main.pressure} mb`} />
+            <InfoCard icon={<Eye size={16} />} title="Visibility" value={`${weather.visibility / 1000} km`} />
+            <InfoCard icon={<Thermometer size={16} />} title="Dew point" value={`${Math.round(dewPoint(weather.main.temp, weather.main.humidity))}°`} />
+            {air && ( <InfoCard icon={<CloudFog size={16} />} title="Air quality" value={`${AQI_LABELS[air.list[0].main.aqi - 1]} (${air.list[0].main.aqi}/5)`} /> )}
         </div>
 </section>
     )
